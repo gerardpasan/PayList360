@@ -9,7 +9,7 @@ Quien organiza crea el evento con su lista de personas, conceptos y plazos. Cada
 - `index.html`, `app.css`, `app.js`: pantallas, sincronización y vista del participante.
 - `core.js`: importes en céntimos, plazos y estados. `export.js`: PDF y Excel, sin librerías.
 - `sw.js`: funcionamiento sin conexión. `aviso360.js` y `uso360.js`: comunes a las apps 360.
-- `servidor/`: tablas y funciones de Supabase (`pl360_`), tareas programadas y función de justificantes.
+- `servidor/`: tablas y funciones de Supabase (`pl360_`), tareas programadas función de justificantes y función de avisos (`pl360-aviso.ts` con `webpush.ts`).
 
 Al publicar, sube a la vez `VERSION` y `FECHA` en `app.js`, `VERSION` en `sw.js`, los `?v=` y `data-version` de `index.html` y `novedades.json`.
 
@@ -26,6 +26,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v5 · 25/12/2026:** avisos al móvil de quien organiza, contestaciones de los participantes con comentario, datos para el ingreso, dar por pagado, pagos a la vista en la lista y filtros para sacar solo una parte.
 - **v4 · 25/12/2026:** resumen en PDF para compartir por WhatsApp, plazos en % o en euros, información del evento para los participantes y notas en personas y pagos.
 - **v3 · 25/12/2026:** textos: eventos, torneos, fiestas, viajes de grupo y regalos.
 - **v2 · 25/12/2026:** plantillas guardadas en el dispositivo (sin fechas, pagos ni justificantes) para crear el próximo evento; enlace «Privacidad» en el pie con el compromiso común de las apps 360.

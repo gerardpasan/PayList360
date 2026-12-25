@@ -10,7 +10,9 @@ create index on public.pl360_eventos(borra_at);
 create index on public.pl360_eventos(creado);
 create table public.pl360_personas(
   ev uuid not null references public.pl360_eventos(id) on delete cascade,
-  per text not null, hash text not null unique, primary key(ev,per));
+  per text not null, hash text not null unique,
+  resp jsonb, -- contestación: {t: ya|no, m: comentario, f: fecha, e: p|c (revisada), a: respuesta de quien organiza}
+  primary key(ev,per));
 create table public.pl360_pagos(
   id uuid primary key, ev uuid not null, per text not null,
   c int not null check(c between 1 and 10000000), f date not null,
@@ -103,7 +105,7 @@ declare x jsonb; k text; v jsonb; con jsonb:='[]'; tip jsonb:='[]'; pla jsonb:='
    't',case when x->>'t'=any(tids) then x->>'t' end,
    'c',case when coalesce(x->'c','null')<>'null' then public.pl360_ent(x->'c',10000000) end,
    'm',public.pl360_txt(x->'m',200,true),'v',coalesce(x->'v'='true'::jsonb,false),'k',coalesce(public.pl360_ent(coalesce(x->'k','0'),9999),0)); end loop;
- return jsonb_build_object('n',public.pl360_txt(d->'n',60,false),'f',public.pl360_dia(d->'f'),'o',public.pl360_txt(d->'o',30,false),'d',public.pl360_txt(d->'d',500,true),'con',con,'tip',tip,'pla',pla,'per',per); end$$;
+ return jsonb_build_object('n',public.pl360_txt(d->'n',60,false),'f',public.pl360_dia(d->'f'),'o',public.pl360_txt(d->'o',30,false),'d',public.pl360_txt(d->'d',500,true),'b',public.pl360_txt(d->'b',400,true),'con',con,'tip',tip,'pla',pla,'per',per); end$$;
 
 create function public.pl360_ev(p_key text) returns public.pl360_eventos language plpgsql stable security definer set search_path='' as $$
 declare e public.pl360_eventos; begin
@@ -141,6 +143,7 @@ declare e public.pl360_eventos; d jsonb; r int; b timestamptz; begin
 create function public.pl360_abrir(p_key text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare e public.pl360_eventos:=public.pl360_ev(p_key); begin
  return jsonb_build_object('doc',e.doc,'rev',e.rev,'cerrado',e.cerrado_at is not null,'borra',case when e.cerrado_at is not null then e.borra_at::date end,
+  'resp',(select coalesce(jsonb_object_agg(per,resp),'{}') from public.pl360_personas where ev=e.id and resp is not null),
   'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'n',nota,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=e.id)); end$$;
 
 create function public.pl360_pago_ok(p jsonb) returns void language plpgsql stable set search_path='' as $$
@@ -185,7 +188,7 @@ declare z public.pl360_personas; e public.pl360_eventos; x jsonb; begin
  if z.ev is null then raise exception 'NO_EXISTE'; end if;
  select * into e from public.pl360_eventos where id=z.ev;
  select value into x from jsonb_array_elements(e.doc->'per') where value->>'i'=z.per;
- return jsonb_build_object('n',e.doc->'n','f',e.doc->'f','o',e.doc->'o','d',coalesce(e.doc->>'d',''),'con',e.doc->'con','pla',e.doc->'pla','cerrado',e.cerrado_at is not null,
+ return jsonb_build_object('n',e.doc->'n','f',e.doc->'f','o',e.doc->'o','d',coalesce(e.doc->>'d',''),'b',coalesce(e.doc->>'b',''),'con',e.doc->'con','pla',e.doc->'pla','cerrado',e.cerrado_at is not null,'resp',z.resp,
   'tip',(select coalesce(jsonb_agg(value),'[]') from jsonb_array_elements(e.doc->'tip') where value->>'i'=x->>'t'),
   'yo',jsonb_build_object('i',z.per,'n',x->'n','t',x->'t','c',x->'c','m',case when x->'v'='true'::jsonb then x->>'m' else '' end),
   'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'n',nota,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=z.ev and per=z.per)); end$$;
@@ -201,7 +204,9 @@ declare z public.pl360_personas; begin
  if (select count(*) from public.pl360_pagos where ev=z.ev and per=z.per)>=40 then raise exception 'Has apuntado demasiados pagos en este evento.'; end if;
  perform public.pl360_cupo('pago',1,60);
  insert into public.pl360_pagos(id,ev,per,c,f,forma,estado,por,nota) values((p_pago->>'i')::uuid,z.ev,z.per,(p_pago->>'c')::int,(p_pago->>'f')::date,p_pago->>'w','p','p',public.pl360_txt(p_pago->'n',200,true)) on conflict(id) do nothing;
- if not found then raise exception 'Datos no válidos.'; end if; end$$;
+ if not found then raise exception 'Datos no válidos.'; end if;
+ update public.pl360_personas set resp=null where ev=z.ev and per=z.per and resp->>'e'='p';
+ perform public.pl360_avisa(z.ev,z.per,'ha apuntado un pago de '||public.pl360_eur((p_pago->>'c')::int)||'. Revísalo.'); end$$;
 
 create function public.pl360_mi_quitar(p_token text,p_id uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -246,3 +251,75 @@ revoke execute on function public.pl360_h(text),public.pl360_al_borrar(),public.
 grant execute on function public.pl360_int_subir(text,uuid,int,text,text),public.pl360_int_fallo(text),public.pl360_int_ver(text,uuid),public.pl360_int_cola(text),public.pl360_int_hecho(text[]) to service_role;
 revoke execute on function public.pl360_guardar(text,int,jsonb,jsonb),public.pl360_abrir(text),public.pl360_apuntar(text,jsonb),public.pl360_resolver(text,uuid,text,text),public.pl360_quitar(text,uuid),public.pl360_cerrar(text,boolean),public.pl360_borrar(text),public.pl360_mi(text),public.pl360_mi_pago(text,jsonb),public.pl360_mi_quitar(text,uuid) from public,authenticated;
 grant execute on function public.pl360_guardar(text,int,jsonb,jsonb),public.pl360_abrir(text),public.pl360_apuntar(text,jsonb),public.pl360_resolver(text,uuid,text,text),public.pl360_quitar(text,uuid),public.pl360_cerrar(text,boolean),public.pl360_borrar(text),public.pl360_mi(text),public.pl360_mi_pago(text,jsonb),public.pl360_mi_quitar(text,uuid) to anon;
+
+-- ===== v5 · Contestaciones de los participantes y avisos al móvil de quien organiza =====
+create table public.pl360_subs(
+  ev uuid not null references public.pl360_eventos(id) on delete cascade,
+  endpoint text not null, p256dh text not null, auth text not null, primary key(ev,endpoint));
+create table public.pl360_cola(
+  id bigint generated always as identity primary key,
+  ev uuid not null references public.pl360_eventos(id) on delete cascade, titulo text not null, cuerpo text not null, creado timestamptz not null default now());
+create index on public.pl360_cola(ev);
+alter table public.pl360_subs enable row level security;
+alter table public.pl360_cola enable row level security;
+revoke all on public.pl360_subs,public.pl360_cola from anon,authenticated;
+
+create function public.pl360_eur(c int) returns text language sql immutable set search_path='' as
+$$select (c/100)||case when c%100>0 then ','||lpad((c%100)::text,2,'0') else '' end||' €'$$;
+
+create function public.pl360_avisa(p_ev uuid,p_per text,p_texto text) returns void language plpgsql security definer set search_path='' as $$
+declare e public.pl360_eventos; begin
+ if not exists(select 1 from public.pl360_subs where ev=p_ev) then return; end if;
+ select * into e from public.pl360_eventos where id=p_ev;
+ insert into public.pl360_cola(ev,titulo,cuerpo) values(p_ev,e.doc->>'n',coalesce((select value->>'n' from jsonb_array_elements(e.doc->'per') where value->>'i'=p_per),'Alguien')||' '||p_texto);
+ perform net.http_post(url:='https://tvfcohlmputcscmqyllw.supabase.co/functions/v1/pl360-aviso',body:=jsonb_build_object('clave',(select v from public.pl360_cfg where k='tarea')));
+end$$;
+
+-- el participante contesta: ya pagué (ya) o no voy a pagar (no), siempre con comentario. Sin tipo, la retira
+create function public.pl360_mi_responder(p_token text,p_tipo text,p_texto text) returns void language plpgsql security definer set search_path='' as $$
+declare z public.pl360_personas; t text; begin
+ select * into z from public.pl360_personas where hash=public.pl360_h(p_token) for update;
+ if z.ev is null then raise exception 'NO_EXISTE'; end if;
+ if p_tipo is null then update public.pl360_personas set resp=null where ev=z.ev and per=z.per; return; end if;
+ if exists(select 1 from public.pl360_eventos where id=z.ev and cerrado_at is not null) then raise exception 'Este evento está cerrado. Habla con quien lo organiza.'; end if;
+ if p_tipo not in('ya','no') then raise exception 'Datos no válidos.'; end if;
+ t:=trim(coalesce(p_texto,'')); if t='' then raise exception 'Escribe un comentario para explicarlo.'; end if;
+ if length(t)>300 then raise exception 'El comentario es demasiado largo.'; end if;
+ perform public.pl360_cupo('pago',1,60); perform public.pl360_cupo('resp',1,10,z.hash);
+ update public.pl360_personas set resp=jsonb_build_object('t',p_tipo,'m',t,'f',(now() at time zone 'Europe/Madrid')::date,'e','p','a','') where ev=z.ev and per=z.per;
+ perform public.pl360_avisa(z.ev,z.per,case p_tipo when 'ya' then 'dice que ya ha pagado: ' else 'dice que no va a pagar: ' end||left(t,120)); end$$;
+
+create function public.pl360_responder(p_key text,p_per text,p_texto text) returns void language plpgsql security definer set search_path='' as $$
+declare e public.pl360_eventos:=public.pl360_ev(p_key); begin
+ update public.pl360_personas set resp=resp||jsonb_build_object('e','c','a',left(trim(coalesce(p_texto,'')),300)) where ev=e.id and per=p_per and resp is not null; end$$;
+
+-- alta y baja de avisos: solo servicios oficiales, para que nadie use el servidor contra otras webs
+create function public.pl360_avisos(p_key text,p_sub jsonb,p_si boolean) returns void language plpgsql security definer set search_path='' as $$
+declare e public.pl360_eventos:=public.pl360_ev(p_key); ep text:=p_sub->>'endpoint'; h text; begin
+ if not coalesce(p_si,false) then delete from public.pl360_subs where ev=e.id and endpoint=ep; return; end if;
+ h:=lower(substring(ep from '^https://([A-Za-z0-9.-]+)/'));
+ if h is null or length(ep)>1000 or not(h in('fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com') or h like '%.push.services.mozilla.com' or h like '%.push.apple.com' or h like '%.notify.windows.com')
+  or coalesce(p_sub->'keys'->>'p256dh','')!~'^[A-Za-z0-9_-]{80,100}$' or coalesce(p_sub->'keys'->>'auth','')!~'^[A-Za-z0-9_-]{16,30}$' then raise exception 'Este navegador no admite avisos.'; end if;
+ insert into public.pl360_subs values(e.id,ep,p_sub->'keys'->>'p256dh',p_sub->'keys'->>'auth') on conflict(ev,endpoint) do update set p256dh=excluded.p256dh,auth=excluded.auth;
+ if (select count(*) from public.pl360_subs where ev=e.id)>5 then raise exception 'Este evento ya avisa a 5 dispositivos.'; end if; end$$;
+create function public.pl360_vapid() returns text language sql stable security definer set search_path='' as
+$$select v::jsonb->>'pub' from public.pl360_cfg where k='vapid'$$;
+
+create function public.pl360_tarea_ok(p_tarea text) returns void language plpgsql stable security definer set search_path='' as $$
+begin if not exists(select 1 from public.pl360_cfg where k='tarea' and v=p_tarea) then raise exception 'no autorizado'; end if; end$$;
+create function public.pl360_int_vapid(p_tarea text,p_v jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+begin perform public.pl360_tarea_ok(p_tarea);
+ if p_v is not null then insert into public.pl360_cfg values('vapid',p_v::text) on conflict(k) do nothing; end if;
+ return (select v::jsonb from public.pl360_cfg where k='vapid'); end$$;
+create function public.pl360_int_avisos(p_tarea text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare r jsonb; begin perform public.pl360_tarea_ok(p_tarea);
+ with q as(delete from public.pl360_cola returning *)
+ select coalesce(jsonb_agg(jsonb_build_object('endpoint',s.endpoint,'p256dh',s.p256dh,'auth',s.auth,'title',q.titulo,'body',q.cuerpo)),'[]') into r from q join public.pl360_subs s on s.ev=q.ev where q.creado>now()-interval '1 day';
+ return r; end$$;
+create function public.pl360_int_caducadas(p_tarea text,p_eps text[]) returns void language plpgsql security definer set search_path='' as $$
+begin perform public.pl360_tarea_ok(p_tarea); delete from public.pl360_subs where endpoint=any(p_eps); end$$;
+
+revoke execute on function public.pl360_eur(int),public.pl360_avisa(uuid,text,text),public.pl360_tarea_ok(text),public.pl360_int_vapid(text,jsonb),public.pl360_int_avisos(text),public.pl360_int_caducadas(text,text[]) from public,anon,authenticated;
+grant execute on function public.pl360_int_vapid(text,jsonb),public.pl360_int_avisos(text),public.pl360_int_caducadas(text,text[]) to service_role;
+revoke execute on function public.pl360_mi_responder(text,text,text),public.pl360_responder(text,text,text),public.pl360_avisos(text,jsonb,boolean),public.pl360_vapid() from public,authenticated;
+grant execute on function public.pl360_mi_responder(text,text,text),public.pl360_responder(text,text,text),public.pl360_avisos(text,jsonb,boolean),public.pl360_vapid() to anon;
