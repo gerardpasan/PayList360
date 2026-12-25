@@ -1,5 +1,5 @@
 // PayList360 service worker. Sube VERSION a la vez que en app.js y ?v= en index.html.
-const VERSION='v1',CACHE='paylist360-'+VERSION;
+const VERSION='v2',CACHE='paylist360-'+VERSION;
 const CORE=['./','app.css?v='+VERSION.slice(1),'app.js?v='+VERSION.slice(1),'core.js?v='+VERSION.slice(1),'export.js?v='+VERSION.slice(1),'aviso360.js?v='+VERSION.slice(1),'novedades.json','manifest.webmanifest','icon.svg','icon-192.png','fonts/manrope.woff2','fonts/jetbrains-700.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('paylist360-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
