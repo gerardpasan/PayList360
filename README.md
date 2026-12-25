@@ -1,6 +1,6 @@
 # PayList360
 
-App para controlar quién ha pagado un evento: torneo, viaje, cena… Está en [paylist360.appsis360.com](https://paylist360.appsis360.com/) · [Manual](https://appsis360.com/apps/paylist360/manual/)
+App para controlar quién ha pagado un evento: torneo, fiesta, viaje de grupo, regalo… Está en [paylist360.appsis360.com](https://paylist360.appsis360.com/) · [Manual](https://appsis360.com/apps/paylist360/manual/)
 
 Quien organiza crea el evento con su lista de personas, conceptos y plazos. Cada participante recibe un enlace personal, apunta sus pagos con justificante y quien organiza los confirma o los rechaza. La app no mueve dinero.
 
@@ -26,5 +26,6 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v3 · 25/12/2026:** textos: eventos, torneos, fiestas, viajes de grupo y regalos.
 - **v2 · 25/12/2026:** plantillas guardadas en el dispositivo (sin fechas, pagos ni justificantes) para crear el próximo evento; enlace «Privacidad» en el pie con el compromiso común de las apps 360.
 - **v1 · 25/12/2026:** primera versión.
