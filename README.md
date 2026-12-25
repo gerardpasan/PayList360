@@ -26,6 +26,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v4 · 25/12/2026:** resumen en PDF para compartir por WhatsApp, plazos en % o en euros, información del evento para los participantes y notas en personas y pagos.
 - **v3 · 25/12/2026:** textos: eventos, torneos, fiestas, viajes de grupo y regalos.
 - **v2 · 25/12/2026:** plantillas guardadas en el dispositivo (sin fechas, pagos ni justificantes) para crear el próximo evento; enlace «Privacidad» en el pie con el compromiso común de las apps 360.
 - **v1 · 25/12/2026:** primera versión.

@@ -15,8 +15,12 @@ const dias=(f,n)=>{const[a,m,d]=f.split('-').map(Number);return iso(new Date(a,m
 const base=doc=>doc.con.reduce((s,x)=>s+x.c,0);
 const tipoTotal=(doc,t)=>doc.con.reduce((s,x)=>s+(t.m[x.i]??x.c),0);
 const total=(doc,p)=>{if(p.c!=null)return p.c;const t=p.t&&doc.tip.find(x=>x.i===p.t);return t?tipoTotal(doc,t):base(doc)};
-// Reparte el total en plazos; el último se queda el redondeo
-const partes=(doc,tot)=>{let hecho=0,s=0;return doc.pla.map((x,i)=>{s+=x.p;const ac=i===doc.pla.length-1?tot:Math.round(tot*s/100),c=ac-hecho;hecho=ac;return{f:x.f,c,ac}})};
+// Los plazos van en % o en euros. En euros, cada uno pide su cantidad y el último se ajusta al total de la persona
+const enEuros=doc=>doc.pla.length>1&&doc.pla.every(x=>x.c!=null);
+// Reparte el total en plazos; el último se queda el resto. k: número de plazo
+function partes(doc,tot){let hecho=0,s=0;const u=enEuros(doc),l=doc.pla.map((x,k)=>{s+=u?x.c:x.p;const ac=k===doc.pla.length-1?tot:u?Math.min(tot,s):Math.round(tot*s/100),c=ac-hecho;hecho=ac;return{k,f:x.f,c,ac}});return tot>0?l.filter(x=>x.c>0):l}
+// En euros: el último plazo es lo que queda, y se apunta también el % aproximado
+function cuadra(doc){if(!enEuros(doc))return;const l=doc.pla,b=base(doc),u=l[l.length-1];let s=0,q=0;l.forEach(x=>{if(x!==u){s+=x.c;x.p=b?Math.max(.01,Math.round(x.c/b*1e4)/100):1;q+=x.p}});u.c=b-s;u.p=Math.round((100-q)*100)/100}
 // Todo lo que se sabe de una persona. Estados: ok al día, pc por confirmar, ve vencido, pe pendiente
 function cuenta(doc,p,pagos,h){h=h||hoy();
  const tot=total(doc,p),mios=pagos.filter(x=>x.q===p.i),sum=e=>mios.filter(x=>x.e===e).reduce((s,x)=>s+x.c,0),conf=sum('c'),pend=sum('p');
@@ -25,7 +29,7 @@ function cuenta(doc,p,pagos,h){h=h||hoy();
  const e=i<0?'ok':pla.some(x=>x.e==='ve')?'ve':pend>0?'pc':i>0&&pla[i-1].c>0?'ok':'pe';
  // lo que toca reclamar ahora: lo vencido o, si no hay, el siguiente plazo
  const ven=pla.filter(x=>x.e==='ve'),sig=pla.find(x=>x.e==='pe'),ult=ven.length?ven[ven.length-1]:sig;
- return{tot,conf,pend,falta:Math.max(0,tot-conf),e,pla,debe:ult?Math.max(0,ult.ac-conf-pend):0,vence:ult?ult.f:null,vencido:ven.length>0,n:ult?pla.indexOf(ult):-1}}
+ return{tot,conf,pend,falta:Math.max(0,tot-conf),e,pla,debe:ult?Math.max(0,ult.ac-conf-pend):0,vence:ult?ult.f:null,vencido:ven.length>0,n:ult?ult.k:-1}}
 function resumen(doc,pagos,h){const l=doc.per.map(p=>({p,...cuenta(doc,p,pagos,h)})),s=k=>l.reduce((a,x)=>a+x[k],0);
  const tot=s('tot'),conf=s('conf'),pend=s('pend');
  return{l,tot,conf,pend,falta:Math.max(0,l.reduce((a,x)=>a+Math.max(0,x.tot-x.conf-x.pend),0)),porConf:pagos.filter(x=>x.e==='p').length,ve:l.filter(x=>x.e==='ve').length,ok:l.filter(x=>x.e==='ok').length,todo:l.length>0&&l.every(x=>x.conf>=x.tot)&&!pend}}
@@ -38,4 +42,4 @@ const movil=t=>{let s=String(t||'').replace(/[^\d+]/g,'');if(s.startsWith('00'))
 // "Ana López 612 345 678" → {n,t}
 function lineas(txt){return String(txt).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?)[\s,;:\t]*((?:\+|00)?\d[\d\s.\-()]{7,})\s*$/);const t=m?movil(m[2]):'';return{n:(t?m[1]:l).replace(/[\t;]+/g,' ').replace(/^[\s\-•*]+|[\s,;:]+$/g,'').slice(0,40).trim(),t}}).filter(x=>x.n)}
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
-if(typeof module!=='undefined')module.exports={eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};
+if(typeof module!=='undefined')module.exports={enEuros,cuadra,eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};

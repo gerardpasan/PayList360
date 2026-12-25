@@ -18,6 +18,7 @@ create table public.pl360_pagos(
   estado text not null check(estado in('p','c','r')), -- por confirmar, confirmado, rechazado
   motivo text not null default '' check(length(motivo)<=200),
   por text not null check(por in('p','o')), -- lo apuntó el participante o el organizador
+  nota text not null default '' check(length(nota)<=200), -- la ven quien organiza y esa persona
   just text, jbytes int not null default 0, creado timestamptz not null default now(),
   foreign key(ev,per) references public.pl360_personas(ev,per) on delete cascade);
 create index on public.pl360_pagos(ev,per);
@@ -77,7 +78,7 @@ declare t text:=v#>>'{}'; begin
 -- rehace el documento con solo lo permitido: lo que no se conoce, no se guarda
 create function public.pl360_limpia(d jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
 declare x jsonb; k text; v jsonb; con jsonb:='[]'; tip jsonb:='[]'; pla jsonb:='[]'; per jsonb:='[]'; m jsonb; ids text[]:='{}'; tids text[]:='{}'; pids text[]:='{}'; s numeric:=0; p numeric; begin
- if jsonb_typeof(d) is distinct from 'object' or octet_length(d::text)>40000 then raise exception 'El evento es demasiado grande.'; end if;
+ if jsonb_typeof(d) is distinct from 'object' or octet_length(d::text)>100000 then raise exception 'El evento es demasiado grande.'; end if;
  if jsonb_typeof(d->'con') is distinct from 'array' or jsonb_typeof(d->'tip') is distinct from 'array' or jsonb_typeof(d->'pla') is distinct from 'array' or jsonb_typeof(d->'per') is distinct from 'array' then raise exception 'Datos no válidos.'; end if;
  if jsonb_array_length(d->'con') not between 1 and 12 then raise exception 'Pon entre 1 y 12 conceptos.'; end if;
  if jsonb_array_length(d->'tip')>8 then raise exception 'Como máximo, 8 tipos de persona.'; end if;
@@ -94,15 +95,15 @@ declare x jsonb; k text; v jsonb; con jsonb:='[]'; tip jsonb:='[]'; pla jsonb:='
  for x in select value from jsonb_array_elements(d->'pla') loop
   if jsonb_typeof(x->'p') is distinct from 'number' then raise exception 'Los plazos tienen que sumar 100 %%.'; end if;
   p:=round((x->>'p')::numeric,2); if p<=0 or p>100 then raise exception 'Los plazos tienen que sumar 100 %%.'; end if; s:=s+p;
-  pla:=pla||jsonb_build_object('f',public.pl360_dia(x->'f'),'p',p); end loop;
+  pla:=pla||(jsonb_build_object('f',public.pl360_dia(x->'f'),'p',p)||case when coalesce(x->'c','null')<>'null' then jsonb_build_object('c',public.pl360_ent(x->'c',12000000)) else '{}' end); end loop;
  if s<>100 then raise exception 'Los plazos tienen que sumar 100 %%.'; end if;
  for x in select value from jsonb_array_elements(d->'per') loop
   k:=x->>'i'; if k is null or k!~'^[a-z0-9]{1,12}$' or k=any(pids) then raise exception 'Datos no válidos.'; end if; pids:=pids||k;
   per:=per||jsonb_build_object('i',k,'n',public.pl360_txt(x->'n',40,false),
    't',case when x->>'t'=any(tids) then x->>'t' end,
    'c',case when coalesce(x->'c','null')<>'null' then public.pl360_ent(x->'c',10000000) end,
-   'm',public.pl360_txt(x->'m',60,true),'k',coalesce(public.pl360_ent(coalesce(x->'k','0'),9999),0)); end loop;
- return jsonb_build_object('n',public.pl360_txt(d->'n',60,false),'f',public.pl360_dia(d->'f'),'o',public.pl360_txt(d->'o',30,false),'con',con,'tip',tip,'pla',pla,'per',per); end$$;
+   'm',public.pl360_txt(x->'m',200,true),'v',coalesce(x->'v'='true'::jsonb,false),'k',coalesce(public.pl360_ent(coalesce(x->'k','0'),9999),0)); end loop;
+ return jsonb_build_object('n',public.pl360_txt(d->'n',60,false),'f',public.pl360_dia(d->'f'),'o',public.pl360_txt(d->'o',30,false),'d',public.pl360_txt(d->'d',500,true),'con',con,'tip',tip,'pla',pla,'per',per); end$$;
 
 create function public.pl360_ev(p_key text) returns public.pl360_eventos language plpgsql stable security definer set search_path='' as $$
 declare e public.pl360_eventos; begin
@@ -140,13 +141,14 @@ declare e public.pl360_eventos; d jsonb; r int; b timestamptz; begin
 create function public.pl360_abrir(p_key text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare e public.pl360_eventos:=public.pl360_ev(p_key); begin
  return jsonb_build_object('doc',e.doc,'rev',e.rev,'cerrado',e.cerrado_at is not null,'borra',case when e.cerrado_at is not null then e.borra_at::date end,
-  'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=e.id)); end$$;
+  'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'n',nota,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=e.id)); end$$;
 
 create function public.pl360_pago_ok(p jsonb) returns void language plpgsql stable set search_path='' as $$
 begin
  if coalesce(p->>'i','')!~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'Datos no válidos.'; end if;
  if public.pl360_ent(p->'c',10000000)<1 then raise exception 'Escribe un importe mayor que cero.'; end if;
  if public.pl360_dia(p->'f')::date>current_date+1 then raise exception 'La fecha del pago no puede ser futura.'; end if;
+ perform public.pl360_txt(p->'n',200,true);
  if p->>'w' is null or p->>'w' not in('bizum','transferencia','efectivo','otra') then raise exception 'Elige cómo se ha pagado.'; end if; end$$;
 
 -- pago que apunta quien organiza: confirmado directamente
@@ -155,7 +157,7 @@ declare e public.pl360_eventos:=public.pl360_ev(p_key); begin
  perform public.pl360_pago_ok(p_pago);
  if not exists(select 1 from public.pl360_personas where ev=e.id and per=p_pago->>'q') then raise exception 'Esa persona ya no está en el evento.'; end if;
  if (select count(*) from public.pl360_pagos where ev=e.id)>=2000 then raise exception 'Este evento ya tiene demasiados pagos.'; end if;
- insert into public.pl360_pagos(id,ev,per,c,f,forma,estado,por) values((p_pago->>'i')::uuid,e.id,p_pago->>'q',(p_pago->>'c')::int,(p_pago->>'f')::date,p_pago->>'w','c','o') on conflict(id) do nothing; end$$;
+ insert into public.pl360_pagos(id,ev,per,c,f,forma,estado,por,nota) values((p_pago->>'i')::uuid,e.id,p_pago->>'q',(p_pago->>'c')::int,(p_pago->>'f')::date,p_pago->>'w','c','o',public.pl360_txt(p_pago->'n',200,true)) on conflict(id) do nothing; end$$;
 
 create function public.pl360_resolver(p_key text,p_id uuid,p_estado text,p_motivo text) returns void language plpgsql security definer set search_path='' as $$
 declare e public.pl360_eventos:=public.pl360_ev(p_key); begin
@@ -183,10 +185,10 @@ declare z public.pl360_personas; e public.pl360_eventos; x jsonb; begin
  if z.ev is null then raise exception 'NO_EXISTE'; end if;
  select * into e from public.pl360_eventos where id=z.ev;
  select value into x from jsonb_array_elements(e.doc->'per') where value->>'i'=z.per;
- return jsonb_build_object('n',e.doc->'n','f',e.doc->'f','o',e.doc->'o','con',e.doc->'con','pla',e.doc->'pla','cerrado',e.cerrado_at is not null,
+ return jsonb_build_object('n',e.doc->'n','f',e.doc->'f','o',e.doc->'o','d',coalesce(e.doc->>'d',''),'con',e.doc->'con','pla',e.doc->'pla','cerrado',e.cerrado_at is not null,
   'tip',(select coalesce(jsonb_agg(value),'[]') from jsonb_array_elements(e.doc->'tip') where value->>'i'=x->>'t'),
-  'yo',jsonb_build_object('i',z.per,'n',x->'n','t',x->'t','c',x->'c'),
-  'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=z.ev and per=z.per)); end$$;
+  'yo',jsonb_build_object('i',z.per,'n',x->'n','t',x->'t','c',x->'c','m',case when x->'v'='true'::jsonb then x->>'m' else '' end),
+  'pagos',(select coalesce(jsonb_agg(jsonb_build_object('i',id,'q',per,'c',c,'f',f,'w',forma,'e',estado,'m',motivo,'n',nota,'o',por='o','j',case when just is null then '' else substring(just from '\.([a-z]+)$') end) order by f desc,creado desc),'[]') from public.pl360_pagos where ev=z.ev and per=z.per)); end$$;
 
 create function public.pl360_mi_pago(p_token text,p_pago jsonb) returns void language plpgsql security definer set search_path='' as $$
 declare z public.pl360_personas; begin
@@ -198,7 +200,7 @@ declare z public.pl360_personas; begin
  if (select count(*) from public.pl360_pagos where ev=z.ev and per=z.per and estado='p')>=5 then raise exception 'Ya tienes 5 pagos por confirmar. Espera a que los revisen.'; end if;
  if (select count(*) from public.pl360_pagos where ev=z.ev and per=z.per)>=40 then raise exception 'Has apuntado demasiados pagos en este evento.'; end if;
  perform public.pl360_cupo('pago',1,60);
- insert into public.pl360_pagos(id,ev,per,c,f,forma,estado,por) values((p_pago->>'i')::uuid,z.ev,z.per,(p_pago->>'c')::int,(p_pago->>'f')::date,p_pago->>'w','p','p') on conflict(id) do nothing;
+ insert into public.pl360_pagos(id,ev,per,c,f,forma,estado,por,nota) values((p_pago->>'i')::uuid,z.ev,z.per,(p_pago->>'c')::int,(p_pago->>'f')::date,p_pago->>'w','p','p',public.pl360_txt(p_pago->'n',200,true)) on conflict(id) do nothing;
  if not found then raise exception 'Datos no válidos.'; end if; end$$;
 
 create function public.pl360_mi_quitar(p_token text,p_id uuid) returns void language plpgsql security definer set search_path='' as $$

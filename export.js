@@ -3,29 +3,47 @@
 const ESTADO={ok:'Al día',pc:'Por confirmar',ve:'Vencido',pe:'Pendiente'};
 function filas(ev){const d=ev.doc,r=resumen(d,ev.pagos);return{d,r,c:conceptos(d)}}
 // ---------- PDF ----------
-function pdf(ev){const{d,r,c}=filas(ev),W=595,H=842,M=40,pags=[];let o='',y=0;
+// Anchos de Helvetica (de espacio a ~), para alinear bien
+const HV='278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ').map(Number);
+const PC={ok:['0.882 0.949 0.914','0.090 0.388 0.247'],pc:['0.992 0.922 0.816','0.478 0.263 0'],ve:['0.984 0.906 0.894','0.702 0.149 0.118'],pe:['0.914 0.922 0.933','0.290 0.318 0.357']};
+// o.nombres: lista de personas · o.detalle: también conceptos y pagos uno a uno. Las notas privadas nunca salen
+function pdf(ev,o){o={nombres:true,detalle:true,...o};const{d,r,c}=filas(ev),W=595,H=842,M=40,R=W-M,pags=[],CI='0.357 0.173 0.435',NV='0 0.169 0.4',TI='0.133 0.102 0.161',GR='0.37 0.33 0.40';let s='',y=0;
  const WIN={'€':128,'…':133,'–':150,'—':151,'‘':145,'’':146,'“':147,'”':148,'•':149};
- const cod=t=>[...String(t)].map(ch=>{const n=WIN[ch]||ch.codePointAt(0);return n>255||n<32?'?':'()\\'.includes(ch)?'\\'+ch:n>126?'\\'+n.toString(8).padStart(3,'0'):ch}).join('');
- const an=t=>[...String(t)].reduce((s,ch)=>s+(/[\d€]/.test(ch)?.556:/[.,;:|!'ilj ]/.test(ch)?.278:/[A-ZÁÉÍÓÚÑ]/.test(ch)?.69:/[mw]/.test(ch)?.78:.54),0);
- const corta=(t,w,z)=>{t=String(t);if(an(t)*z<=w)return t;while(t&&an(t+'…')*z>w)t=t.slice(0,-1);return t+'…'};
- const tx=(t,x,yy,z=10,b=0,col='0.13 0.10 0.16',der=0)=>{const s=String(t);o+=`BT /F${b?2:1} ${z} Tf ${col} rg ${(der?x-an(s)*z:x).toFixed(1)} ${yy.toFixed(1)} Td (${cod(s)}) Tj ET\n`};
- const raya=(yy,g='0.86')=>{o+=`${g} G 0.7 w ${M} ${yy.toFixed(1)} m ${W-M} ${yy.toFixed(1)} l S\n`};
- const X=[M,300,372,444,W-M];
- const cab=()=>{o+=`0.357 0.173 0.435 rg ${M} ${y-6} ${W-2*M} 20 re f\n`;['Persona','Total','Confirmado','Por conf.','Pendiente'].forEach((t,i)=>tx(t,i?X[i]:X[0]+6,y,9,1,'1 1 1',i>0));y-=22};
- const nueva=()=>{if(o)pags.push(o);o='';y=H-50;tx('PayList360',W-M,y,9,1,'0.357 0.173 0.435',1)};
- const cabe=n=>{if(y-n<55){nueva();y-=26;return 1}return 0};
- nueva();tx(corta(d.n,400,18),M,y,18,1);y-=18;tx(`${dia(d.f)} · organiza ${d.o} · listado del ${dia(hoy())}`,M,y,10,0,'0.38 0.34 0.42');y-=30;
- [['Previsto',r.tot],['Confirmado',r.conf],['Por confirmar',r.pend],['Pendiente',r.falta]].forEach(([t,v],i)=>{tx(t,M+i*130,y,9,0,'0.38 0.34 0.42');tx(eur(v),M+i*130,y-17,15,1)});y-=48;
- cab();for(const x of r.l){if(cabe(30))cab();tx(corta(x.p.n,190,10.5),X[0]+6,y,10.5,1);const t=d.tip.find(z=>z.i===x.p.t);tx(corta([t&&t.n,ESTADO[x.e],x.p.m].filter(Boolean).join(' · '),200,8.5),X[0]+6,y-11,8.5,0,'0.38 0.34 0.42');[x.tot,x.conf,x.pend,Math.max(0,x.tot-x.conf-x.pend)].forEach((v,i)=>tx(eur(v),X[i+1],y,10,0,undefined,1));raya(y-17);y-=30}
- cabe(60+c.l.length*16);y-=14;tx('Previsto por concepto',M,y,12,1);y-=18;for(const x of c.l){cabe(16);tx(corta(x.n,300,10),M+6,y,10);tx(eur(x.c),X[2],y,10,0,undefined,1);y-=16}
- if(c.aj){tx('Importes individuales (descuentos y ajustes)',M+6,y,10);tx((c.aj<0?'-':'+')+eur(Math.abs(c.aj)),X[2],y,10,0,undefined,1);y-=16}tx('Total',M+6,y,10,1);tx(eur(r.tot),X[2],y,10,1,undefined,1);y-=30;
- if(ev.pagos.length){cabe(50);tx('Pagos',M,y,12,1);y-=18;for(const x of[...ev.pagos].sort((a,b)=>a.f<b.f?-1:1)){cabe(16);const p=d.per.find(z=>z.i===x.q);tx(corta(`${dia(x.f)} · ${p?p.n:'—'} · ${FORMA[x.w]} · ${{c:'Confirmado',p:'Por confirmar',r:'Rechazado'}[x.e]}`,400,9.5),M+6,y,9.5);tx(eur(x.c),W-M,y,9.5,1,undefined,1);y-=15}}
- pags.push(o);
+ const cod=t=>[...String(t)].map(h=>{const n=WIN[h]||h.codePointAt(0);return n<32?' ':n>255||(n>126&&n<128)?'?':'()\\'.includes(h)?'\\'+h:n>126?'\\'+n.toString(8).padStart(3,'0'):h}).join('');
+ const an=(t,z,b)=>[...String(t)].reduce((a,h)=>{const q=(h.normalize('NFD')[0]||' ').codePointAt(0),w=q>=32&&q<127?HV[q-32]:h==='·'?278:556;return a+w*(b&&/\p{L}/u.test(h)?1.06:1)},0)*z/1000;
+ const corta=(t,w,z,b)=>{t=String(t).replace(/\s+/g,' ');if(an(t,z,b)<=w)return t;while(t&&an(t+'…',z,b)>w)t=t.slice(0,-1);return t+'…'};
+ const parte=(t,w,z)=>String(t).split(/\n/).flatMap(l=>{const f=[];let q='';for(let p of l.split(/\s+/)){if(an(p,z)>w)p=corta(p,w,z);if(q&&an(q+' '+p,z)>w){f.push(q);q=p}else q=q?q+' '+p:p}return[...f,q]});
+ const N=v=>v.toFixed(2),tx=(t,x,yy,z=10,b=0,col=TI,der=0)=>{s+=`BT /F${b?2:1} ${z} Tf ${col} rg ${N(der?x-an(t,z,b):x)} ${N(yy)} Td (${cod(t)}) Tj ET\n`};
+ const caja=(x,yy,w,h,q,col)=>{q=Math.min(q,w/2,h/2);const k=q*.448,p=(a,b)=>N(a)+' '+N(b);s+=`${col} rg ${p(x+q,yy)} m ${p(x+w-q,yy)} l ${p(x+w-k,yy)} ${p(x+w,yy+k)} ${p(x+w,yy+q)} c ${p(x+w,yy+h-q)} l ${p(x+w,yy+h-k)} ${p(x+w-k,yy+h)} ${p(x+w-q,yy+h)} c ${p(x+q,yy+h)} l ${p(x+k,yy+h)} ${p(x,yy+h-k)} ${p(x,yy+h-q)} c ${p(x,yy+q)} l ${p(x,yy+k)} ${p(x+k,yy)} ${p(x+q,yy)} c f\n`};
+ const raya=(yy,col='0.86 0.83 0.88',g=.7)=>{s+=`${col} RG ${g} w ${M} ${N(yy)} m ${R} ${N(yy)} l S\n`};
+ const pil=(e,xd,yy)=>{const t=ESTADO[e],w=an(t,8,1)+12;caja(xd-w,yy-4,w,13,6.5,PC[e][0]);tx(t,xd-w+6,yy,8,1,PC[e][1])};
+ const logo=(x,yy,z)=>{const k=z/32,P=(a,b)=>N(x+a*k)+' '+N(yy+z-b*k),tr=(l,g,col)=>{s+=`${col} RG ${N(g*k)} w 1 J 1 j ${l.map((q,i)=>P(q[0],q[1])+(i?' l':' m')).join(' ')} S 0 J 0 j\n`};caja(x,yy,z,z,8.5*k,CI);
+  for(const v of[9.4,16.6,23.8])tr([[6,v],[7.9,v+1.9],[11.2,v-1.7]],2.3,'1 1 1');tr([[15.2,9.6],[26,9.6]],2.3,'1 1 1');caja(x+14.3*k,yy+z-28*k,14.8*k,14.8*k,7.4*k,'1 0.8 0');
+  tr(Array.from({length:25},(_,i)=>{const a=(-43.8-272.4*i/24)*Math.PI/180;return[21.99+3.9*Math.cos(a),20.6+3.9*Math.sin(a)]}),1.7,NV);tr([[17,19.6],[22.2,19.6]],1.7,NV);tr([[17,21.7],[22.2,21.7]],1.7,NV)};
+ const ahora=new Date(),hm=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+ const nueva=()=>{if(s)pags.push(s);s='';const g=pags.length?22:38;y=H-36-g;logo(M,y,g);const z=pags.length?12:19;tx('PayList',M+g+10,y+g/2-z*.35,z,1);tx('360',M+g+10+an('PayList',z,1),y+g/2-z*.35,z,1,CI);
+  if(pags.length)tx(corta(d.n,300,9),R,y+g/2-3,9,0,GR,1);else{tx('Resumen de pagos',R,y+22,11,1,TI,1);tx(`${dia(hoy())}, ${hm}`,R,y+8,9.5,0,GR,1)}
+  y-=10;raya(y,CI,2);y-=pags.length?22:28};
+ const cabe=n=>{if(y-n<58){nueva();return 1}return 0},h2=t=>{cabe(60);y-=8;tx(t,M,y,12.5,1,CI);y-=19};
+ nueva();tx(corta(d.n,R-M,19,1),M,y,19,1);y-=16;tx(corta(`${dia(d.f)} · organiza ${d.o} · ${d.per.length} ${d.per.length===1?'persona':'personas'}${ev.cerrado?' · lista cerrada':''}`,R-M,10),M,y,10,0,GR);y-=18;
+ if(d.d){for(const l of parte(d.d,R-M,10)){cabe(14);tx(l,M,y,10);y-=14}y-=4}
+ cabe(110);y-=78;caja(M,y,R-M,84,10,NV);tx('Confirmado',M+16,y+60,10,0,'0.84 0.87 0.92');tx(eur(r.conf),R-16,y+57,20,1,'1 1 1',1);
+ const bw=R-M-32,f=v=>r.tot?bw*Math.min(1,v/r.tot):0;caja(M+16,y+42,bw,7,3.5,'0.36 0.47 0.62');if(f(r.conf+r.pend)>1)caja(M+16,y+42,f(r.conf+r.pend),7,3.5,'0.88 0.54 0.12');if(f(r.conf)>1)caja(M+16,y+42,f(r.conf),7,3.5,'0.18 0.64 0.43');
+ [['Previsto',r.tot],['Por confirmar',r.pend],['Pendiente',r.falta]].forEach(([t,v],i)=>{const x=M+16+i*bw/3;tx(eur(v),x,y+22,13,1,'1 1 1');tx(t,x,y+10,9,0,'0.84 0.87 0.92')});y-=22;
+ {let x=M;for(const e of['ok','pc','ve','pe']){const n=r.l.filter(z=>z.e===e).length;if(!n)continue;const t=`${n} ${{ok:'al día',pc:'por confirmar',ve:n===1?'vencido':'vencidos',pe:n===1?'pendiente':'pendientes'}[e]}`,w=an(t,9.5,1)+18;caja(x,y-6,w,18,9,PC[e][0]);tx(t,x+9,y,9.5,1,PC[e][1]);x+=w+7}y-=28}
+ h2('Plazos');for(const x of partes(d,base(d))){tx(d.pla.length>1?'Plazo '+(x.k+1):'Pago único',M,y,10,1);tx('hasta el '+dia(x.f),M+70,y,10,0,x.f<hoy()?PC.ve[1]:GR);tx(eur(x.c)+(d.pla.length>1&&!enEuros(d)?` (${String(d.pla[x.k].p).replace('.',',')} %)`:''),R,y,10,1,TI,1);y-=16}
+ if(o.nombres&&d.per.length){const X=[M,318,385,452,R],cab=()=>{caja(M,y-6,R-M,19,5,CI);['Persona','Total','Pagado','Falta','Estado'].forEach((t,i)=>tx(t,i?X[i]-(i===4?6:0):M+8,y,9,1,'1 1 1',i>0));y-=24};y-=4;h2('Personas');cab();
+  const or={ve:0,pc:1,pe:2,ok:3};for(const x of[...r.l].sort((a,b)=>or[a.e]-or[b.e]||a.p.n.localeCompare(b.p.n,'es'))){const nt=x.p.v&&x.p.m?parte('Nota: '+x.p.m,R-M-16,8.5).slice(0,3):[],t=d.tip.find(z=>z.i===x.p.t);if(cabe(24+nt.length*11))cab();
+   const tw=t?an(' · '+t.n,8.5):0,nm=corta(x.p.n,Math.max(80,205-tw),10.5,1);tx(nm,M+8,y,10.5,1);if(t)tx(corta(' · '+t.n,205-an(nm,10.5,1),8.5),M+8+an(nm,10.5,1),y,8.5,0,GR);
+   tx(eur(x.tot),X[1],y,10,0,TI,1);tx(eur(x.conf),X[2],y,10,0,TI,1);tx(eur(Math.max(0,x.tot-x.conf-x.pend)),X[3],y,10,0,TI,1);pil(x.e,R-4,y);if(x.pend){y-=11;tx(eur(x.pend)+' por confirmar',M+8,y,8.5,0,PC.pc[1])}for(const l of nt){y-=11;tx(l,M+8,y,8.5,0,GR)}y-=8;raya(y);y-=15}}
+ if(o.detalle){h2('Previsto por concepto');for(const x of c.l){cabe(16);tx(corta(x.n,360,10),M,y,10);tx(eur(x.c),R,y,10,0,TI,1);y-=16}if(c.aj){cabe(16);tx('Importes individuales (descuentos y ajustes)',M,y,10);tx((c.aj<0?'-':'+')+eur(Math.abs(c.aj)),R,y,10,0,TI,1);y-=16}cabe(16);tx('Total',M,y,10,1);tx(eur(r.tot),R,y,10,1,TI,1);y-=20;
+  if(ev.pagos.length){h2('Pagos');for(const x of[...ev.pagos].sort((a,b)=>a.f<b.f?-1:1)){const p=d.per.find(z=>z.i===x.q),nt=x.n?parte('Nota: '+x.n,R-M-10,8.5).slice(0,3):[];cabe(16+nt.length*11);tx(corta(`${dia(x.f)} · ${p?p.n:'—'} · ${FORMA[x.w]}`,330,9.5),M,y,9.5);tx({c:'Confirmado',p:'Por confirmar',r:'Rechazado'}[x.e],R-80,y,9.5,0,PC[{c:'ok',p:'pc',r:'ve'}[x.e]][1],1);tx(eur(x.c),R,y,9.5,1,TI,1);for(const l of nt){y-=11;tx(l,M+10,y,8.5,0,GR)}y-=15}}}
+ pags.push(s);
  const ob=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${pags.map((_,i)=>5+i*2+' 0 R').join(' ')}]/Count ${pags.length}>>`,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
- pags.forEach((s,i)=>{s+=`BT /F1 8 Tf 0.38 0.34 0.42 rg ${M} 28 Td (${cod('Hecho con PayList360 · appsis360.com')}) Tj ET BT /F1 8 Tf ${W-M-30} 28 Td (${i+1} de ${pags.length}) Tj ET\n`;ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${s.length}>>stream\n${s}\nendstream`)});
- let f='%PDF-1.4\n';const pos=ob.map((x,i)=>{const n=f.length;f+=`${i+1} 0 obj\n${x}\nendobj\n`;return n}),q=f.length;
- f+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n${pos.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${q}\n%%EOF`;
- return new Blob([f],{type:'application/pdf'})}
+ pags.forEach((q,i)=>{s='';raya(44);tx(ev.demo?'Ejemplo con datos ficticios.':'Documento informativo: no acredita ningún pago.',M,31,8,0,GR);tx(`PayList360 ${VERSION} · Generated by GpM1978 · appsis360.com`,M,20,8,0,GR);tx(`${i+1} de ${pags.length}`,R,20,8,0,GR,1);q+=s;ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${q.length}>>stream\n${q}\nendstream`)});
+ let z='%PDF-1.4\n';const pos=ob.map((x,i)=>{const n=z.length;z+=`${i+1} 0 obj\n${x}\nendobj\n`;return n}),q=z.length;
+ z+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n${pos.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${q}\n%%EOF`;
+ return new Blob([z],{type:'application/pdf'})}
 // ---------- Excel ----------
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
 function zip(arch){const E=new TextEncoder(),p=[],dir=[];let off=0;const u=(...a)=>{const b=new Uint8Array(a.reduce((s,x)=>s+x[1],0)),v=new DataView(b.buffer);let i=0;for(const[n,t]of a){t===2?v.setUint16(i,n,true):v.setUint32(i,n,true);i+=t}return b};
@@ -39,11 +57,11 @@ function excel(ev){const{d,r,c}=filas(ev),x=t=>String(t).replace(/[\x00-\x08\x0b
  const n=r.l.length,sum=(L,v)=>n?{s:`SUM(${L}2:${L}${n+1})`,v}:0;
  const h1=[['Persona','Tipo','Estado','Total','Confirmado','Por confirmar','Pendiente','Nota'],...r.l.map((z,i)=>[z.p.n,(d.tip.find(t=>t.i===z.p.t)||{}).n||'',ESTADO[z.e],z.tot,z.conf,z.pend,{s:`MAX(0,D${i+2}-E${i+2}-F${i+2})`,v:Math.max(0,z.tot-z.conf-z.pend)},z.p.m||'']),['Total','','',sum('D',r.tot),sum('E',r.conf),sum('F',r.pend),sum('G',r.falta)]];
  const h2=[['Concepto','Previsto'],...c.l.map(z=>[z.n,z.c]),['Importes individuales',c.aj],['Total',{s:`SUM(B2:B${c.l.length+2})`,v:r.tot}]];
- const h3=[['Fecha','Persona','Forma de pago','Importe','Estado','Apuntado por','Motivo'],...[...ev.pagos].sort((a,b)=>a.f<b.f?-1:1).map(z=>[D(z.f),(d.per.find(p=>p.i===z.q)||{}).n||'',FORMA[z.w],z.c,{c:'Confirmado',p:'Por confirmar',r:'Rechazado'}[z.e],z.o?'Organizador':'Participante',z.m||''])];
+ const h3=[['Fecha','Persona','Forma de pago','Importe','Estado','Apuntado por','Motivo','Nota'],...[...ev.pagos].sort((a,b)=>a.f<b.f?-1:1).map(z=>[D(z.f),(d.per.find(p=>p.i===z.q)||{}).n||'',FORMA[z.w],z.c,{c:'Confirmado',p:'Por confirmar',r:'Rechazado'}[z.e],z.o?'Organizador':'Participante',z.m||'',z.n||''])];
  const ns='http://schemas.openxmlformats.org/',R=ns+'officeDocument/2006/relationships',hj=['Personas','Conceptos','Pagos'],X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
  return zip([['[Content_Types].xml',`${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hj.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
  ['_rels/.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
  ['xl/workbook.xml',`${X}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${hj.map((z,i)=>`<sheet name="${z}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
  ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships">${hj.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId4" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
  ['xl/styles.xml',`${X}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>`],
- ['xl/worksheets/sheet1.xml',hoja([28,16,15,12,13,14,12,30],h1,[n+1])],['xl/worksheets/sheet2.xml',hoja([34,14],h2,[c.l.length+2])],['xl/worksheets/sheet3.xml',hoja([12,28,16,12,15,15,34],h3,[])]])}
+ ['xl/worksheets/sheet1.xml',hoja([28,16,15,12,13,14,12,30],h1,[n+1])],['xl/worksheets/sheet2.xml',hoja([34,14],h2,[c.l.length+2])],['xl/worksheets/sheet3.xml',hoja([12,28,16,12,15,15,34,34],h3,[])]])}
