@@ -313,7 +313,7 @@ begin perform public.pl360_tarea_ok(p_tarea);
  return (select v::jsonb from public.pl360_cfg where k='vapid'); end$$;
 create function public.pl360_int_avisos(p_tarea text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare r jsonb; begin perform public.pl360_tarea_ok(p_tarea);
- with q as(delete from public.pl360_cola returning *)
+ with q as(delete from public.pl360_cola where id>0 returning *)
  select coalesce(jsonb_agg(jsonb_build_object('endpoint',s.endpoint,'p256dh',s.p256dh,'auth',s.auth,'title',q.titulo,'body',q.cuerpo)),'[]') into r from q join public.pl360_subs s on s.ev=q.ev where q.creado>now()-interval '1 day';
  return r; end$$;
 create function public.pl360_int_caducadas(p_tarea text,p_eps text[]) returns void language plpgsql security definer set search_path='' as $$
