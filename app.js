@@ -1,6 +1,6 @@
 /* PayList360 · Pantallas, sincronización y participante. Sube VERSION a la vez que en sw.js y ?v= en index.html. */
 'use strict';
-const VERSION='v5',FECHA='25/12/2026',WEB='https://paylist360.appsis360.com/',SB='https://tvfcohlmputcscmqyllw.supabase.co',PUB='sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL';
+const VERSION='v6',FECHA='25/12/2026',WEB='https://paylist360.appsis360.com/',SB='https://tvfcohlmputcscmqyllw.supabase.co',PUB='sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL';
 const MAXP=150,FORMA={bizum:'Bizum',transferencia:'Transferencia',efectivo:'Efectivo',otra:'Otra'},EST={ok:['ok1','Al día'],pc:['pc','Por confirmar'],ve:['ve','Vencido'],pe:['pe','Pendiente']},EPA={p:['pc','Por confirmar'],c:['ok1','Confirmado'],r:['ve','Rechazado']};
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('pl360-'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('pl360-'+k,JSON.stringify(v));return true}catch{toast('No queda espacio en este dispositivo para guardar los cambios.');return false}},del(k){try{localStorage.removeItem('pl360-'+k)}catch{}}};

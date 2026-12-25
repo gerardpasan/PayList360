@@ -26,6 +26,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v6 · 25/12/2026:** paletas de colores para elegir con el botón 🎨 de la cabecera (Original, Banco, Menta y Noche), con el componente común `colores360.js`.
 - **v5 · 25/12/2026:** avisos al móvil de quien organiza, contestaciones de los participantes con comentario, datos para el ingreso, dar por pagado, pagos a la vista en la lista y filtros para sacar solo una parte.
 - **v4 · 25/12/2026:** resumen en PDF para compartir por WhatsApp, plazos en % o en euros, información del evento para los participantes y notas en personas y pagos.
 - **v3 · 25/12/2026:** textos: eventos, torneos, fiestas, viajes de grupo y regalos.
