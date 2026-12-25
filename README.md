@@ -1,2 +1,29 @@
 # PayList360
-App para el control de pagos de eventos, viajes, torneos..
+
+App para controlar quién ha pagado un evento: torneo, viaje, cena… Está en [paylist360.appsis360.com](https://paylist360.appsis360.com/) · [Manual](https://appsis360.com/apps/paylist360/manual/)
+
+Quien organiza crea el evento con su lista de personas, conceptos y plazos. Cada participante recibe un enlace personal, apunta sus pagos con justificante y quien organiza los confirma o los rechaza. La app no mueve dinero.
+
+## Archivos
+
+- `index.html`, `app.css`, `app.js`: pantallas, sincronización y vista del participante.
+- `core.js`: importes en céntimos, plazos y estados. `export.js`: PDF y Excel, sin librerías.
+- `sw.js`: funcionamiento sin conexión. `aviso360.js` y `uso360.js`: comunes a las apps 360.
+- `servidor/`: tablas y funciones de Supabase (`pl360_`), tareas programadas y función de justificantes.
+
+Al publicar, sube a la vez `VERSION` y `FECHA` en `app.js`, `VERSION` en `sw.js`, los `?v=` y `data-version` de `index.html` y `novedades.json`.
+
+## Seguridad y datos
+
+- Ninguna tabla se puede leer directamente. La app llama a funciones que comprueban la clave del evento o la del participante. Las claves se guardan solo como huella.
+- El enlace de cada persona se calcula a partir de la clave del evento y va detrás de `#`, así que no viaja al servidor de la web. Con él solo se ven los datos de esa persona.
+- Los móviles no se suben: se quedan en el dispositivo de quien organiza.
+- Los justificantes están en un espacio privado. Se comprueba en el servidor que sean JPG, PNG, WebP o PDF y que no pasen de 5 MB. Las fotos se reducen en el móvil y pierden la ubicación.
+- Todo se borra 90 días después de cerrar la lista. Si no se cierra, se cierra sola 60 días después del evento.
+- Límites diarios por conexión con huella y sal que cambia cada día, sin guardar la IP, y topes por enlace, por evento y generales.
+
+Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pagos como esa persona (se puede anular y crear otro), y quien tenga la copia de seguridad puede gestionar los eventos. Los datos no van cifrados de extremo a extremo: están en Supabase, protegidos por sus permisos. Cada evento admite hasta 150 personas, para evitar abusos.
+
+## Historial de versiones
+
+- **v1 · 25/12/2026:** primera versión.
