@@ -27,6 +27,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v13 · 27/12/2026:** se retira «Letra grande»; pie más corto.
 - **v12 · 27/12/2026:** con el viaje pagado, la propuesta de ShopList360 queda fija hasta 14 días después de la fecha; antes, «Ahora no» la esconde solo mientras falten pagos.
 - **v11 · 27/12/2026:** tamaño de letra en la ventana 🎨 y enlace «Letra grande» en el pie.
 - **v10 · 27/12/2026:** en los viajes, enlace a ShopList360 para repartir los gastos del camino (sin pasarle ningún dato).
