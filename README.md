@@ -27,6 +27,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v14 · 27/12/2026:** el enlace a ShopList360 lleva el nombre y la fecha del viaje detrás de `#` (no llega a ningún servidor), y `#nuevo=Nombre&f=AAAA-MM-DD` abre aquí un evento con el nombre puesto.
 - **v13 · 27/12/2026:** se retira «Letra grande»; pie más corto.
 - **v12 · 27/12/2026:** con el viaje pagado, la propuesta de ShopList360 queda fija hasta 14 días después de la fecha; antes, «Ahora no» la esconde solo mientras falten pagos.
 - **v11 · 27/12/2026:** tamaño de letra en la ventana 🎨 y enlace «Letra grande» en el pie.
