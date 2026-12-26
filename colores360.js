@@ -4,6 +4,7 @@
    Cada paleta: [clave, nombre, [3 colores de muestra], color de la barra del navegador].
    La primera es la de siempre de la app. Las demás se definen en el CSS de la app con html[data-pal=clave]{…}.
    Botón para elegir (en la cabecera): cualquier elemento con data-colores360.
+   También elige el tamaño de letra (Normal, Grande, Muy grande). Sin paletas (data-paletas vacío), solo ofrece el tamaño.
    Sin código ni estilos en línea: cumple la CSP estricta de las apps. */
 (function () {
   'use strict';
@@ -13,11 +14,21 @@
   var lista = [];
   try { lista = JSON.parse(d.paletas || '[]'); } catch (e) {}
   lista = lista.filter(function (p) { return Array.isArray(p) && /^[a-z0-9]+$/.test(p[0]) && typeof p[1] === 'string'; });
-  if (!lista.length) return;
   var html = document.documentElement, panel = null;
+  var LETRAS = [['normal', 'Normal', 1], ['grande', 'Grande', 1.12], ['enorme', 'Muy grande', 1.24]];
+  var CLAVE_L = CLAVE + ':letra';
+  function letraGuardada() { try { return localStorage.getItem(CLAVE_L); } catch (e) { return null; } }
+  function aplicarLetra(k, guardar) {
+    var l = LETRAS.filter(function (x) { return x[0] === k; })[0] || LETRAS[0];
+    if (l[2] === 1) { html.style.removeProperty('zoom'); html.style.removeProperty('overflow-x'); html.removeAttribute('data-letra'); }
+    else { html.style.setProperty('zoom', String(l[2])); html.style.setProperty('overflow-x', 'clip'); html.setAttribute('data-letra', l[0]); }
+    if (guardar) { try { localStorage.setItem(CLAVE_L, l[0]); } catch (e) {} }
+  }
+  aplicarLetra(letraGuardada(), false);
 
   function guardada() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
   function aplicar(k, guardar) {
+    if (!lista.length) return '';
     var p = lista.filter(function (x) { return x[0] === k; })[0] || lista[0];
     if (p === lista[0]) html.removeAttribute('data-pal'); else html.setAttribute('data-pal', p[0]);
     var m = document.querySelector('meta[name="theme-color"]');
@@ -38,7 +49,7 @@
 
   function abrir() {
     cerrar();
-    var actual = html.getAttribute('data-pal') || lista[0][0];
+    var actual = html.getAttribute('data-pal') || (lista[0] && lista[0][0]);
     var fondo = el('div', {
       position: 'fixed', inset: '0', 'z-index': '2147483001', background: 'rgba(0,0,0,.45)', display: 'flex',
       'align-items': 'flex-start', 'justify-content': 'center', padding: 'calc(64px + env(safe-area-inset-top, 0px)) 12px 12px',
@@ -51,9 +62,9 @@
     });
     dlg.setAttribute('role', 'dialog');
     dlg.setAttribute('aria-modal', 'true');
-    dlg.setAttribute('aria-label', 'Elegir colores');
+    dlg.setAttribute('aria-label', lista.length ? 'Elegir colores' : 'Tamaño de letra');
     var cab = el('div', { display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', margin: '0 0 12px' });
-    cab.appendChild(el('div', { 'font-size': '18px', 'font-weight': '800' }, '🎨 Colores'));
+    cab.appendChild(el('div', { 'font-size': '18px', 'font-weight': '800' }, lista.length ? '🎨 Colores y letra' : '🔠 Tamaño de letra'));
     var x = el('button', { all: 'unset', cursor: 'pointer', 'font-size': '20px', padding: '4px 8px', 'border-radius': '8px' }, '✕');
     x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrar);
     cab.appendChild(x);
@@ -78,7 +89,24 @@
       b.addEventListener('click', function () { aplicar(p[0], true); abrir(); });
       rej.appendChild(b);
     });
-    dlg.appendChild(rej);
+    if (lista.length) dlg.appendChild(rej);
+    var actualL = html.getAttribute('data-letra') || 'normal';
+    dlg.appendChild(el('div', { 'font-weight': '700', margin: lista.length ? '16px 0 8px' : '0 0 8px' }, 'Tamaño de letra'));
+    var fila = el('div', { display: 'grid', 'grid-template-columns': 'repeat(3,minmax(0,1fr))', gap: '8px' });
+    LETRAS.forEach(function (l, i) {
+      var on = l[0] === actualL;
+      var b = el('button', {
+        all: 'unset', cursor: 'pointer', 'box-sizing': 'border-box', padding: '10px 6px', 'border-radius': '12px', 'text-align': 'center',
+        border: (on ? '3px solid #1a1a1a' : '1px solid #d6d6d6'), background: '#fff', display: 'flex', 'flex-direction': 'column', gap: '2px', 'align-items': 'center'
+      });
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.appendChild(el('span', { 'font-size': (18 + i * 5) + 'px', 'font-weight': '800', 'line-height': '1.1' }, 'Aa'));
+      b.appendChild(el('span', { 'font-size': '13px', 'font-weight': '600' }, l[1]));
+      b.addEventListener('click', function () { aplicarLetra(l[0], true); abrir(); });
+      fila.appendChild(b);
+    });
+    dlg.appendChild(fila);
     dlg.appendChild(el('p', { margin: '12px 0 0', color: '#555', 'font-size': '13px' }, 'Se guarda en este dispositivo.'));
     fondo.appendChild(dlg);
     fondo.addEventListener('click', function (e) { if (e.target === fondo) cerrar(); });
