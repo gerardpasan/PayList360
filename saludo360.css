@@ -1,0 +1,14 @@
+/* Saludo del inicio de las apps 360. Usa el color de texto de cada app, así encaja con todas sus paletas. */
+.s360{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 12px;margin:4px 0 14px;border-radius:18px;
+  background:color-mix(in srgb,currentColor 6%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);text-align:left}
+.s360[data-franja=madrugada],.s360[data-franja=noche]{background:linear-gradient(160deg,color-mix(in srgb,#3b4fa0 16%,transparent),color-mix(in srgb,currentColor 4%,transparent))}
+.s360[data-franja=manana]{background:linear-gradient(160deg,color-mix(in srgb,#ffcc00 16%,transparent),color-mix(in srgb,currentColor 4%,transparent))}
+.s360[data-franja=tarde]{background:linear-gradient(160deg,color-mix(in srgb,#ff8a3c 15%,transparent),color-mix(in srgb,currentColor 4%,transparent))}
+.s360-e{font-size:38px;line-height:1;flex:none;animation:s360b 3.2s ease-in-out infinite;transform-origin:50% 80%}
+.s360-c{min-width:0;flex:1}
+.s360-h{font-size:13px;font-weight:700;opacity:.75;margin-bottom:2px}
+.s360-t{font-size:18px;font-weight:800;line-height:1.2}
+.s360-s{font-size:15px;line-height:1.35;opacity:.85;margin-top:4px}
+.s360-b{margin-top:10px;display:inline-flex;align-items:center;justify-content:center;min-height:42px;text-decoration:none}
+@keyframes s360b{0%,100%{transform:rotate(0) translateY(0)}20%{transform:rotate(-8deg) translateY(-2px)}40%{transform:rotate(6deg) translateY(0)}60%{transform:rotate(0) translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.s360-e{animation:none}}
