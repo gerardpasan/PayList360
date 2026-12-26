@@ -67,3 +67,4 @@ html[data-pal=menta]{--p:#1E6E5C;--pt:#E6F3EF;--bg:#EDF4F1;--ink:#18261F;--mut:#
 html[data-pal=noche]{color-scheme:dark;--p:#CFA8E2;--pt:#2B2233;--bg:#141018;--ink:#EEE8F2;--mut:#B3A8BD;--ed:#3A3142;--ed2:#4A4054;--navy:#1C2A44;--sun:#FFCC00;--ok:#86D9AC;--okb:#173A2A;--am:#F2BE7A;--amb:#3D2A12;--ro:#F2A39C;--rob:#3F1C1A;--gr:#C3C8CF;--grb:#2A2E34;--sf:#1E1924;--sf2:#241E2B;--on:#1B1420;--ln2:#2F2837;--fld:#7D7088;--trk:#3A3142;--tinted:#4A3A56;--rsb:#3A2C45;--okc:#2E8B5E;--amc:#E08A1E;--onam:#1B1420;--roed:#6B3532;--hink:#fff;--hmut:#C9D3E3;--htrk:#3E5272;--hok:#3DBB7E}
 html[data-pal=noche] dialog::backdrop{background:rgba(0,0,0,.65)}
 html[data-pal=noche] .tour svg{background:#EDE6F1}
+.ch.nu button{min-width:48px;padding:0}
