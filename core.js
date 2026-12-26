@@ -42,4 +42,15 @@ const movil=t=>{let s=String(t||'').replace(/[^\d+]/g,'');if(s.startsWith('00'))
 // "Ana López 612 345 678" → {n,t}
 function lineas(txt){return String(txt).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?)[\s,;:\t]*((?:\+|00)?\d[\d\s.\-()]{7,})\s*$/);const t=m?movil(m[2]):'';return{n:(t?m[1]:l).replace(/[\t;]+/g,' ').replace(/^[\s\-•*]+|[\s,;:]+$/g,'').slice(0,40).trim(),t}}).filter(x=>x.n)}
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
-if(typeof module!=='undefined')module.exports={enEuros,cuadra,eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};
+// Junta dos cambios hechos a la vez sobre la misma base: b base, l lo mío, r lo de los demás.
+// Si los dos tocan lo mismo, se queda lo mío. Devuelve null si el reparto en plazos no encaja
+function mezcla(b,l,r){const ig=(x,y)=>canon(x)===canon(y),cp=x=>JSON.parse(JSON.stringify(x)),val=(x,y,z)=>ig(y??null,x??null)?z:y;
+ const lista=(B,L,R)=>{const m=a=>new Map(a.map(x=>[x.i,x])),bm=m(B),lm=m(L),rm=m(R),o=[];
+  for(const x of R){const lx=lm.get(x.i),bx=bm.get(x.i);if(!lx){if(!bx)o.push(cp(x));continue}if(!bx){o.push(cp(lx));continue}const y={};for(const k of new Set([...Object.keys(x),...Object.keys(lx)]))y[k]=val(bx[k],lx[k],x[k]);o.push(cp(y))}
+  for(const x of L)if(!rm.has(x.i)&&!bm.has(x.i))o.push(cp(x));return o};
+ const d={};for(const k of['n','f','o','d','b'])d[k]=val(b[k],l[k],r[k])??'';
+ for(const k of['con','tip','per'])d[k]=lista(b[k],l[k],r[k]);d.pla=cp(val(b.pla,l.pla,r.pla));
+ const ci=new Set(d.con.map(x=>x.i)),ti=new Set(d.tip.map(x=>x.i));d.tip.forEach(t=>Object.keys(t.m).forEach(k=>{if(!ci.has(k))delete t.m[k]}));d.per.forEach(p=>{if(p.t&&!ti.has(p.t))p.t=null});
+ if(!d.con.length||d.per.length>150)return null;
+ if(enEuros(d)&&d.pla.reduce((s,x)=>s+x.c,0)!==base(d)){cuadra(d);if(d.pla.some(x=>!(x.c>0)||!(x.p>0)))return null}return d}
+if(typeof module!=='undefined')module.exports={mezcla,enEuros,cuadra,eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};

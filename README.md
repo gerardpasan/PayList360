@@ -17,7 +17,8 @@ Al publicar, sube a la vez `VERSION` y `FECHA` en `app.js`, `VERSION` en `sw.js`
 
 - Ninguna tabla se puede leer directamente. La app llama a funciones que comprueban la clave del evento o la del participante. Las claves se guardan solo como huella.
 - El enlace de cada persona se calcula a partir de la clave del evento y va detrás de `#`, así que no viaja al servidor de la web. Con él solo se ven los datos de esa persona.
-- Los móviles no se suben: se quedan en el dispositivo de quien organiza.
+- Los móviles se quedan en el dispositivo de quien organiza. Si comparte la gestión, se suben cifrados (AES-GCM) junto con los enlaces personales; la llave va en la invitación, detrás de `#`, y no llega al servidor.
+- Cada gestor tiene su propia clave, que se puede retirar. El permiso se comprueba en el servidor en cada función.
 - Los justificantes están en un espacio privado. Se comprueba en el servidor que sean JPG, PNG, WebP o PDF y que no pasen de 5 MB. Las fotos se reducen en el móvil y pierden la ubicación.
 - Todo se borra 90 días después de cerrar la lista. Si no se cierra, se cierra sola 60 días después del evento.
 - Límites diarios por conexión con huella y sal que cambia cada día, sin guardar la IP, y topes por enlace, por evento y generales.
@@ -26,6 +27,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v8 · 26/12/2026:** gestión compartida con permisos (solo ver, ayudante, gestor), invitaciones de un solo uso, cambios simultáneos que se juntan, historial y móviles compartidos cifrados. Base de datos: `servidor/pl360-v8.sql`, después de `pl360.sql`.
 - **v7 · 26/12/2026:** se elige el número de pagos, todos los importes se pueden cambiar y se avisa de lo que falta por repartir.
 - **v6 · 25/12/2026:** paletas de colores para elegir con el botón 🎨 de la cabecera (Original, Banco, Menta y Noche), con el componente común `colores360.js`.
 - **v5 · 25/12/2026:** avisos al móvil de quien organiza, contestaciones de los participantes con comentario, datos para el ingreso, dar por pagado, pagos a la vista en la lista y filtros para sacar solo una parte.
