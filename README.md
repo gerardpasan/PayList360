@@ -27,6 +27,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v10 · 27/12/2026:** en los viajes, enlace a ShopList360 para repartir los gastos del camino (sin pasarle ningún dato).
 - **v9 · 26/12/2026:** botón «Volver» en la cabecera de todas las pantallas; el evento enseña primero lo que toca hacer y recoge lo demás en «Más opciones»; filtros en un botón; formulario de evento más corto; letra más grande y palabras más claras; ideas según la época del año en el inicio.
 - **v8 · 26/12/2026:** gestión compartida con permisos (solo ver, ayudante, gestor), invitaciones de un solo uso, cambios simultáneos que se juntan, historial y móviles compartidos cifrados. Base de datos: `servidor/pl360-v8.sql`, después de `pl360.sql`.
 - **v7 · 26/12/2026:** se elige el número de pagos, todos los importes se pueden cambiar y se avisa de lo que falta por repartir.
