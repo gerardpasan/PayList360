@@ -1,5 +1,13 @@
 [
  {
+  "version": "v12",
+  "fecha": "27/12/2026",
+  "titulo": "Todo pagado, ¡de viaje!",
+  "cambios": [
+   "Cuando el viaje está todo pagado, el evento te lleva a ShopList360 para compartir los gastos que vengan después."
+  ]
+ },
+ {
   "version": "v11",
   "fecha": "27/12/2026",
   "titulo": "Más fácil de usar",
@@ -13,7 +21,7 @@
   "titulo": "Para los viajes en grupo",
   "cambios": [
    "Si tu evento es un viaje, te proponemos ShopList360 para repartir los gastos que surjan por el camino.",
-   "Puedes quitar la propuesta con «No, gracias»."
+   "Cuando está todo pagado, la propuesta se queda en el evento hasta el viaje."
   ]
  },
  {

@@ -75,3 +75,4 @@ html[data-pal=noche] .tour svg{background:#EDE6F1}
 .ofi small{display:block;font-weight:500;font-size:14px;color:var(--mut)}.ofi button{min-height:54px;padding-block:8px}.ofi .ro{color:var(--ro)}
 label.f,.f{font-size:15px}nav.tabs a{font-size:15px}.b{font-size:16px}.b.xl{font-size:18px}#masD summary{min-height:48px;font-size:17px}
 .idea{background:linear-gradient(135deg,var(--pt),var(--sf));border-color:var(--tinted)}.idea h3{font-size:19px;line-height:1.25}.idea p{margin:4px 0 0}.emo{font-size:46px;line-height:1;flex:none;transform-origin:50% 90%;animation:baila 1.6s ease-in-out 2}@keyframes baila{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.08)}75%{transform:rotate(12deg) scale(1.08)}}
+.li>div>div:nth-child(2){min-width:130px}
