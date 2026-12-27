@@ -27,6 +27,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v18 · 27/12/2026:** nombre y móvil se cambian tocándolos en la ficha de cada persona.
 - **v17 · 27/12/2026:** plazos como casillas en la ficha y pantalla «Marcar pagos»; quitar a varias personas a la vez; corregido un fallo de la v9: «Solo el plazo» apuntaba el total.
 - **v16 · 27/12/2026:** las ideas del inicio son un carrusel: avanza solo una vuelta, se para al tocarlo y respeta «reducir movimiento».
 - **v15 · 27/12/2026:** saludo del inicio que cambia según la hora y el día (`saludo360.js`, `saludos.js`).
