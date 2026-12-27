@@ -53,4 +53,17 @@ function mezcla(b,l,r){const ig=(x,y)=>canon(x)===canon(y),cp=x=>JSON.parse(JSON
  const ci=new Set(d.con.map(x=>x.i)),ti=new Set(d.tip.map(x=>x.i));d.tip.forEach(t=>Object.keys(t.m).forEach(k=>{if(!ci.has(k))delete t.m[k]}));d.per.forEach(p=>{if(p.t&&!ti.has(p.t))p.t=null});
  if(!d.con.length||d.per.length>150)return null;
  if(enEuros(d)&&d.pla.reduce((s,x)=>s+x.c,0)!==base(d)){cuadra(d);if(d.pla.some(x=>!(x.c>0)||!(x.p>0)))return null}return d}
-if(typeof module!=='undefined')module.exports={mezcla,enEuros,cuadra,eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};
+// Código QR versión 4, corrección M: hasta 62 caracteres. Devuelve filas de 0 y 1
+function qr(t){const N=33,b=[...t].map(x=>x.charCodeAt(0));if(b.length>62||b.some(x=>x>127))throw new Error('Texto demasiado largo.');
+ const bits=[],mete=(v,n)=>{while(n--)bits.push(v>>n&1)};mete(4,4);mete(b.length,8);b.forEach(x=>mete(x,8));mete(0,Math.min(4,512-bits.length));while(bits.length%8)bits.push(0);
+ const d=[];for(let i=0;i<bits.length;i+=8)d.push(parseInt(bits.slice(i,i+8).join(''),2));for(let k=0;d.length<64;k++)d.push(k%2?17:236);
+ const ex=[],lg=[];for(let i=0,x=1;i<255;i++){ex[i]=x;lg[x]=i;x<<=1;if(x>255)x^=285}const mul=(x,y)=>x&&y?ex[(lg[x]+lg[y])%255]:0;
+ let g=[1];for(let i=0;i<18;i++){const n=Array(g.length+1).fill(0);g.forEach((x,j)=>{n[j]^=x;n[j+1]^=mul(x,ex[i])});g=n}
+ const rs=m=>{const r=[...m,...Array(18).fill(0)];for(let i=0;i<m.length;i++){const f=r[i];if(f)g.forEach((x,j)=>r[i+j]^=mul(x,f))}return r.slice(m.length)};
+ const A=d.slice(0,32),B=d.slice(32),X=rs(A),Y=rs(B),s=[];for(let i=0;i<32;i++)s.push(A[i],B[i]);for(let i=0;i<18;i++)s.push(X[i],Y[i]);
+ const M=Array.from({length:N},()=>Array(N).fill(null)),cuad=(f,c,r,t)=>{for(let i=-t;i<=t;i++)for(let j=-t;j<=t;j++){const y=f+i,x=c+j;if(y>=0&&x>=0&&y<N&&x<N){const k=Math.max(Math.abs(i),Math.abs(j));M[y][x]=r.includes(k)?1:0}}};
+ cuad(3,3,[0,1,3],4);cuad(3,N-4,[0,1,3],4);cuad(N-4,3,[0,1,3],4);cuad(26,26,[0,2],2);for(let i=8;i<N-8;i++)M[6][i]=M[i][6]=i%2?0:1;
+ // formato: corrección M (00) y máscara 0 → 101010000010010
+ const fo='101010000010010'.split('').map(Number);for(let i=0;i<15;i++){const v=fo[i];if(i<6)M[8][i]=v;else if(i===6)M[8][7]=v;else if(i===7)M[8][8]=v;else if(i===8)M[7][8]=v;else M[14-i][8]=v;if(i<7)M[N-1-i][8]=v;else M[8][N-15+i]=v}M[N-8][8]=1;
+ const w=[];s.forEach(x=>{for(let i=7;i>=0;i--)w.push(x>>i&1)});let k=0,up=true;for(let x=N-1;x>0;x-=2){if(x===6)x--;for(let i=0;i<N;i++){const y=up?N-1-i:i;for(const z of[x,x-1])if(M[y][z]===null)M[y][z]=(w[k++]||0)^((y+z)%2===0?1:0)}up=!up}return M}
+if(typeof module!=='undefined')module.exports={qr,mezcla,enEuros,cuadra,eur,cent,inp,hoy,iso,dia,dias,base,total,partes,cuenta,resumen,conceptos,movil,lineas,canon};

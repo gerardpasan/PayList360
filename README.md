@@ -18,6 +18,7 @@ Al publicar, sube a la vez `VERSION` y `FECHA` en `app.js`, `VERSION` en `sw.js`
 - Ninguna tabla se puede leer directamente. La app llama a funciones que comprueban la clave del evento o la del participante. Las claves se guardan solo como huella.
 - El enlace de cada persona se calcula a partir de la clave del evento y va detrás de `#`, así que no viaja al servidor de la web. Con él solo se ven los datos de esa persona.
 - Los móviles se quedan en el dispositivo de quien organiza. Si comparte la gestión, se suben cifrados (AES-GCM) junto con los enlaces personales; la llave va en la invitación, detrás de `#`, y no llega al servidor.
+- **Mis dispositivos:** la lista de eventos con sus llaves se guarda cifrada (AES-GCM) en el dispositivo; la llave común viaja envuelta con el código del QR (80 bits, un uso, 10 minutos), que nunca llega al servidor. Al quitar un dispositivo se cambian las llaves de todos los eventos. Quien tenga acceso a un dispositivo unido y desbloqueado ve todos los eventos.
 - Cada gestor tiene su propia clave, que se puede retirar. El permiso se comprueba en el servidor en cada función.
 - Los justificantes están en un espacio privado. Se comprueba en el servidor que sean JPG, PNG, WebP o PDF y que no pasen de 5 MB. Las fotos se reducen en el móvil y pierden la ubicación.
 - Todo se borra 90 días después de cerrar la lista. Si no se cierra, se cierra sola 60 días después del evento.
@@ -27,6 +28,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v20 · 28/12/2026:** «Mis dispositivos»: unir varios dispositivos con un QR de un solo uso. Base de datos: `servidor/pl360-v20.sql`, después de `pl360-v8.sql`.
 - **v19 · 28/12/2026:** textos del saludo del inicio.
 - **v18 · 27/12/2026:** nombre y móvil se cambian tocándolos en la ficha de cada persona.
 - **v17 · 27/12/2026:** plazos como casillas en la ficha y pantalla «Marcar pagos»; quitar a varias personas a la vez; corregido un fallo de la v9: «Solo el plazo» apuntaba el total.
