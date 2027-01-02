@@ -28,6 +28,7 @@ Lo que no queda protegido: quien tenga un enlace personal puede ver y apuntar pa
 
 ## Historial de versiones
 
+- **v22 · 02/01/2027:** quien organiza, los gestores y los ayudantes también pueden añadir justificantes. Base de datos: `servidor/pl360-v22.sql`, después de `pl360-v21.sql`.
 - **v21 · 30/12/2026:** revisión de seguridad: enlaces aleatorios en los eventos compartidos, renovarlos todos a la vez, aviso si un gestor cambia los datos para el ingreso, topes de escritura y de espacio, y la app no se deja incrustar en otra web. Base de datos: `servidor/pl360-v21.sql`, después de `pl360-v20.sql`.
 - **v20 · 28/12/2026:** «Mis dispositivos»: unir varios dispositivos con un QR de un solo uso. Base de datos: `servidor/pl360-v20.sql`, después de `pl360-v8.sql`.
 - **v19 · 28/12/2026:** textos del saludo del inicio.
